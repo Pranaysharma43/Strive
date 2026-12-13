@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth import password_validation
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -13,6 +15,8 @@ from . import serializers as s
 from .models import OTPCode, User
 from .otp import OTPError, issue_otp, verify_otp
 from .sms import SMSError
+
+logger = logging.getLogger(__name__)
 
 
 def tokens_for(user):
@@ -49,6 +53,7 @@ class RegisterView(APIView):
         ser = s.RegisterSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         user = ser.save()
+        logger.info("Account registered user=%s", user.pk)
         send_otp_or_error(user, OTPCode.Purpose.VERIFY_MOBILE)  # user can resend if this fails
         return auth_response(user, status.HTTP_201_CREATED)
 
@@ -90,7 +95,9 @@ class LoginView(APIView):
     def post(self, request):
         ser = s.LoginSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        return auth_response(ser.validated_data["user"])
+        user = ser.validated_data["user"]
+        logger.info("Login succeeded user=%s method=password", user.pk)
+        return auth_response(user)
 
 
 def _verified_user(mobile):
@@ -130,6 +137,7 @@ class LoginOTPView(APIView):
             verify_otp(user, OTPCode.Purpose.LOGIN, ser.validated_data["code"])
         except OTPError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        logger.info("Login succeeded user=%s method=otp", user.pk)
         return auth_response(user)
 
 
@@ -174,6 +182,7 @@ class PasswordResetConfirmView(APIView):
         user.save(update_fields=["password", "is_mobile_verified"])
         for token in OutstandingToken.objects.filter(user=user):
             BlacklistedToken.objects.get_or_create(token=token)
+        logger.info("Password reset, all sessions revoked user=%s", user.pk)
         return Response({"detail": "Password has been reset. Please log in."})
 
 
@@ -191,6 +200,7 @@ class LogoutView(APIView):
             token.blacklist()
         except TokenError:
             return Response({"detail": "Invalid token."}, status=status.HTTP_400_BAD_REQUEST)
+        logger.info("Logout user=%s", request.user.pk)
         return Response(status=status.HTTP_205_RESET_CONTENT)
 
 

@@ -1,8 +1,12 @@
+import logging
+
 from django.contrib.auth import password_validation
 from django.db.models import Q
 from rest_framework import serializers
 
 from .models import User, mobile_validator, normalize_mobile
+
+logger = logging.getLogger(__name__)
 
 
 class MobileField(serializers.CharField):
@@ -54,6 +58,8 @@ class LoginSerializer(serializers.Serializer):
         ident = attrs["identifier"].strip()
         user = User.objects.filter(Q(email__iexact=ident) | Q(mobile=normalize_mobile(ident))).first()
         if not user or not user.is_active or not user.check_password(attrs["password"]):
+            # Never log the identifier: people sometimes type their password into it.
+            logger.warning("Password login failed user=%s", user.pk if user else "unknown")
             raise serializers.ValidationError("Invalid credentials.")
         attrs["user"] = user
         return attrs
