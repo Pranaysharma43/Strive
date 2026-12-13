@@ -85,6 +85,10 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    "DEFAULT_RENDERER_CLASSES": ("apps.common.renderers.EnvelopeJSONRenderer",),
+    "EXCEPTION_HANDLER": "apps.common.exceptions.exception_handler",
+    "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.AnonRateThrottle",),
+    "DEFAULT_THROTTLE_RATES": {"anon": env("ANON_THROTTLE_RATE", default="30/min")},
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
@@ -95,7 +99,22 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
 }
 
-SPECTACULAR_SETTINGS = {"TITLE": "Strive API", "VERSION": "0.1.0"}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Strive API",
+    "VERSION": "0.1.0",
+    "DESCRIPTION": (
+        "Goal-based wedding gifting platform.\n\n"
+        "Every response has the same shape: `success`, `code`, `message`, `data`, `errors`.\n\n"
+        "To call protected endpoints, log in, click **Authorize** and paste `data.tokens.access`."
+    ),
+    "SCHEMA_PATH_PREFIX": "/api",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "apps.common.schema.wrap_responses",
+    ],
+    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True},
+}
 
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:5173"])
 
@@ -111,9 +130,6 @@ OTP_MAX_ATTEMPTS = 5
 # Dev-only master OTP. Ignored unless DEBUG is True. Never enable in production.
 OTP_DEV_BYPASS_CODE = env("OTP_DEV_BYPASS_CODE", default="0000") if DEBUG else None
 OTP_RESEND_COOLDOWN_SECONDS = env.int("OTP_RESEND_COOLDOWN_SECONDS", default=30)
-
-REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = ["rest_framework.throttling.AnonRateThrottle"]
-REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"anon": env("ANON_THROTTLE_RATE", default="30/min")}
 
 # --- Logging ---
 LOG_LEVEL = env("LOG_LEVEL", default="INFO").upper()
