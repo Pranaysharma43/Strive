@@ -41,6 +41,9 @@ def issue_otp(user, purpose) -> None:
 
 
 def verify_otp(user, purpose, code: str) -> None:
+    if settings.DEBUG and settings.OTP_DEV_BYPASS_CODE and code == settings.OTP_DEV_BYPASS_CODE:
+        OTPCode.objects.filter(user=user, purpose=purpose, is_used=False).update(is_used=True)
+        return
     otp = OTPCode.objects.filter(user=user, purpose=purpose, is_used=False).first()
     if not otp or otp.expires_at < timezone.now():
         raise OTPError("Code is invalid or has expired.")

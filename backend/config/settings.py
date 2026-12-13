@@ -107,6 +107,8 @@ TWILIO_FROM_NUMBER = env("TWILIO_FROM_NUMBER", default="")
 OTP_LENGTH = 6
 OTP_TTL_MINUTES = env.int("OTP_TTL_MINUTES", default=5)
 OTP_MAX_ATTEMPTS = 5
+# Dev-only master OTP. Ignored unless DEBUG is True. Never enable in production.
+OTP_DEV_BYPASS_CODE = env("OTP_DEV_BYPASS_CODE", default="0000") if DEBUG else None
 OTP_RESEND_COOLDOWN_SECONDS = env.int("OTP_RESEND_COOLDOWN_SECONDS", default=30)
 
 REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = ["rest_framework.throttling.AnonRateThrottle"]
